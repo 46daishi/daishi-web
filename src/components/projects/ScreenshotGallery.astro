@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 /**
- * Justified screenshot gallery for project pages.
+ * Justified screenshot gallery for project pages and posts.
  *
  * From a project folder (recommended):
  *   <ScreenshotGallery project="my-project" />
@@ -12,6 +12,19 @@ import type { ImageMetadata } from 'astro';
  *   import shot from '../../assets/projects/my-project/shot-1.png';
  *   <ScreenshotGallery screenshots={[{ src: shot, alt: '...' }]} />
  *
+ * With a plain list of paths or URLs (e.g. files in `public/`; handy in MDX posts):
+ *   <ScreenshotGallery images={[
+ *     '/images/shot-1.png',
+ *     'https://example.com/shot-2.jpg',
+ *   ]} />
+ *
+ * String sources are loaded by the browser rather than optimized by Astro.
+ * Their aspect ratio is measured when they load; pass `width`/`height` or
+ * `ratio` to skip that step:
+ *   <ScreenshotGallery images={[
+ *     { src: '/images/shot-1.png', width: 1280, height: 720, alt: '...' },
+ *   ]} />
+ *
  * Without images it renders `count` placeholder tiles (default 4).
  *
  * Rows are balanced from the real aspect ratios of the images, so any number
@@ -19,13 +32,25 @@ import type { ImageMetadata } from 'astro';
  * the available width. Very tall or very wide thumbnails are cropped slightly
  * to keep rows readable; the lightbox always shows the uncropped original.
  */
+type ScreenshotSource = string | ImageMetadata;
+
 interface Screenshot {
-	src: ImageMetadata;
-	alt: string;
+	src: ScreenshotSource;
+	alt?: string;
+	width?: number;
+	height?: number;
+	ratio?: number;
 }
 
+type ScreenshotInput = string | ImageMetadata | Screenshot;
+
 interface Props {
-	screenshots?: Screenshot[];
+	screenshots?: ScreenshotInput[];
+	/**
+	 * Shorthand for `screenshots`: a plain list of image paths or URLs. If
+	 * both props are supplied, `images` are shown before `screenshots`.
+	 */
+	images?: ScreenshotInput[];
 	/**
 	 * Name of a folder in `src/assets/projects/`. Every image inside it is
 	 * picked up automatically, in filename order.
@@ -35,7 +60,7 @@ interface Props {
 	count?: number;
 }
 
-const { screenshots = [], project, heading = 'screenshots', count = 4 } = Astro.props;
+const { screenshots = [], images = [], project, heading = 'screenshots', count = 4 } = Astro.props;
 
 // Vite needs a static glob pattern, so match every project folder and filter
 // by the requested project below. This keeps image optimization and real
@@ -45,8 +70,26 @@ const projectImages = import.meta.glob<ImageMetadata>(
 	{ eager: true, import: 'default' },
 );
 
-const altFromFilename = (path: string) => {
-	const filename = path.split('/').pop() ?? '';
+type NormalizedScreenshot = {
+	src: ScreenshotSource;
+	url: string;
+	alt: string;
+	width?: number;
+	height?: number;
+	ratio?: number;
+	measure: boolean;
+};
+
+const isImageMetadata = (value: unknown): value is ImageMetadata =>
+	typeof value === 'object' &&
+	value !== null &&
+	typeof (value as ImageMetadata).src === 'string' &&
+	typeof (value as ImageMetadata).width === 'number' &&
+	typeof (value as ImageMetadata).height === 'number' &&
+	typeof (value as ImageMetadata).format === 'string';
+
+const altFromSource = (src: string) => {
+	const filename = (src.split(/[?#]/, 1)[0] ?? '').split('/').pop() ?? '';
 	const label = filename
 		.replace(/\.[^.]+$/, '')
 		.replace(/^\d+[-_]?/, '')
@@ -57,23 +100,61 @@ const altFromFilename = (path: string) => {
 	return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
-const projectScreenshots: Screenshot[] = project
+const createScreenshot = (
+	src: ScreenshotSource,
+	options: Pick<Screenshot, 'alt' | 'width' | 'height' | 'ratio'> = {},
+): NormalizedScreenshot => {
+	const url = typeof src === 'string' ? src : src.src;
+	const intrinsicWidth = typeof src === 'string' ? undefined : src.width;
+	const intrinsicHeight = typeof src === 'string' ? undefined : src.height;
+	const width = options.width ?? intrinsicWidth;
+	const height = options.height ?? intrinsicHeight;
+	const ratio = options.ratio ?? (width && height ? width / height : undefined);
+	const metadataAlt =
+		typeof src !== 'string' && 'alt' in src && typeof src.alt === 'string'
+			? src.alt
+			: undefined;
+
+	return {
+		src,
+		url,
+		alt: options.alt || metadataAlt || altFromSource(url),
+		width,
+		height,
+		ratio,
+		measure: ratio === undefined,
+	};
+};
+
+const normalizeScreenshot = (input: ScreenshotInput): NormalizedScreenshot => {
+	if (typeof input === 'string') return createScreenshot(input);
+	if (isImageMetadata(input)) return createScreenshot(input, input);
+	return createScreenshot(input.src, input);
+};
+
+const projectScreenshots: NormalizedScreenshot[] = project
 	? Object.entries(projectImages)
 			.filter(([path]) => path.startsWith(`/src/assets/projects/${project}/`))
 			.sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-			.map(([path, src]) => ({ src, alt: altFromFilename(path) }))
+			.map(([path, src]) => createScreenshot(src, { alt: altFromSource(path) }))
 	: [];
 
-// An explicit `screenshots` prop still wins, which allows custom alt text or
-// a hand-picked subset/order when the folder convention is not enough.
-const galleryScreenshots = screenshots.length > 0 ? screenshots : projectScreenshots;
+// Explicit images still win over the folder convention, which allows custom
+// alt text, plain URLs, or a hand-picked subset/order.
+const explicitScreenshots = [...images, ...screenshots].map(normalizeScreenshot);
+const galleryScreenshots =
+	explicitScreenshots.length > 0 ? explicitScreenshots : projectScreenshots;
 const hasScreenshots = galleryScreenshots.length > 0;
 const placeholderCount = Math.min(Math.max(count, 1), 12);
 
 type GalleryItem = {
 	index: number;
-	src?: ImageMetadata;
+	src: ScreenshotSource;
+	url: string;
 	alt: string;
+	width?: number;
+	height?: number;
+	measure: boolean;
 	isPlaceholder: boolean;
 	ratio: number;
 };
@@ -89,13 +170,22 @@ const items: GalleryItem[] = hasScreenshots
 	? galleryScreenshots.map((screenshot, index) => ({
 			index,
 			src: screenshot.src,
+			url: screenshot.url,
 			alt: screenshot.alt,
+			width: screenshot.width,
+			height: screenshot.height,
+			measure: screenshot.measure,
 			isPlaceholder: false,
-			ratio: clampRatio(screenshot.src.width / screenshot.src.height),
+			ratio: clampRatio(screenshot.ratio ?? 16 / 9),
 		}))
 	: Array.from({ length: placeholderCount }, (_, index) => ({
 			index,
+			src: '',
+			url: '',
 			alt: `Screenshot placeholder ${index + 1}`,
+			width: undefined,
+			height: undefined,
+			measure: false,
 			isPlaceholder: true,
 			ratio: 16 / 9,
 		}));
@@ -128,20 +218,33 @@ const items: GalleryItem[] = hasScreenshots
 						class="gallery-trigger"
 						data-index={item.index}
 						data-alt={item.alt}
-						data-full-src={item.src!.src}
+						data-full-src={item.url}
 						aria-haspopup="dialog"
 						aria-label={`Enlarge screenshot: ${item.alt}`}
 					>
 						<span class="gallery-frame">
-							<Image
-								class="gallery-image"
-								src={item.src!}
-								alt={item.alt}
-								widths={[240, 360, 480, 668, 960]}
-								sizes="(max-width: 520px) 92vw, (max-width: 760px) 60vw, 668px"
-								loading="lazy"
-								decoding="async"
-							/>
+							{typeof item.src === 'string' ? (
+								<img
+									class="gallery-image"
+									src={item.src}
+									alt={item.alt}
+									width={item.width}
+									height={item.height}
+									loading="lazy"
+									decoding="async"
+									data-measure-ratio={item.measure ? 'true' : undefined}
+								/>
+							) : (
+								<Image
+									class="gallery-image"
+									src={item.src}
+									alt={item.alt}
+									widths={[240, 360, 480, 668, 960]}
+									sizes="(max-width: 520px) 92vw, (max-width: 760px) 60vw, 668px"
+									loading="lazy"
+									decoding="async"
+								/>
+							)}
 						</span>
 					</button>
 				)}
@@ -292,6 +395,33 @@ const items: GalleryItem[] = hasScreenshots
 		grid.classList.add('is-laid-out');
 	};
 
+	// String sources have no build-time dimensions, so learn their real ratio
+	// once the browser has loaded them and re-run the layout.
+	const initImageRatios = (gallery: HTMLElement, onChange: () => void) => {
+		const images = gallery.querySelectorAll<HTMLImageElement>('img[data-measure-ratio]');
+
+		const applyRatio = (image: HTMLImageElement) => {
+			if (!image.naturalWidth || !image.naturalHeight) return;
+
+			const item = image.closest<HTMLElement>('.gallery-item');
+			if (!item) return;
+
+			const ratio = clamp(image.naturalWidth / image.naturalHeight, 0.75, 2.5);
+			const formatted = ratio.toFixed(6);
+			if (item.dataset.ratio === formatted) return;
+
+			item.dataset.ratio = formatted;
+			item.style.setProperty('--ratio', formatted);
+			image.removeAttribute('data-measure-ratio');
+			onChange();
+		};
+
+		for (const image of images) {
+			image.addEventListener('load', () => applyRatio(image), { once: true });
+			if (image.complete) applyRatio(image);
+		}
+	};
+
 	const initGalleryLayout = (gallery: HTMLElement) => {
 		let lastWidth = 0;
 		let frame = 0;
@@ -317,6 +447,8 @@ const items: GalleryItem[] = hasScreenshots
 		} else {
 			window.addEventListener('resize', schedule);
 		}
+
+		initImageRatios(gallery, schedule);
 	};
 
 	const initGalleryLightbox = (gallery: HTMLElement) => {
@@ -534,6 +666,7 @@ const items: GalleryItem[] = hasScreenshots
 		display: block;
 		width: 100%;
 		height: 100%;
+		margin: 0;
 		border: 0;
 		object-fit: cover;
 	}
@@ -660,6 +793,7 @@ const items: GalleryItem[] = hasScreenshots
 		max-width: 100%;
 		height: auto;
 		max-height: 100%;
+		margin: 0;
 		border-radius: 0.125rem;
 		object-fit: contain;
 	}

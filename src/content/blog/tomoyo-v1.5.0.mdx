@@ -1,0 +1,49 @@
+---
+title: 'tomoyo v1.5.0 is out!'
+description: 'This update brings you stat sharing, a new lookup page, and more.'
+pubDate: 'Nov 30 2026'
+heroImage: '../../assets/projects/tomoyo-banner.jpg'
+tags: [updates]
+project: tomoyo
+featured: true
+---
+
+import ScreenshotGallery from '../../components/projects/ScreenshotGallery.astro';
+import IconLink from '../../components/IconLink.astro';
+
+The newest version of tomoyo - **v1.5.0** - is out! This version's most notable feature is sharing your stats as an image, an example of which you can see below.
+
+<IconLink href="https://github.com/46daishi/tomoyo/releases/tag/v1.5.0" icon={'\ue709'}>Download tomoyo v1.5.0 here</IconLink>
+
+![example](https://pbs.twimg.com/media/HYTizbFXgAAT3tT?format=jpg&name=4096x4096)
+
+The export allows for picking what specific media and timeframe the stats should be for, but you also get an option to display a list of longest and most recent immersion sessions. Additionally, the exported image matches your theme colours. Here are some of the variations:
+
+<ScreenshotGallery
+	images={[
+		'https://i.imgur.com/k6ZrFPy.png',
+		'https://i.imgur.com/Wy1KaD1.png',
+		'https://i.imgur.com/qeeC9kY.png',
+	]}
+/>
+
+To export, go into **Statistics**, select the media entry and timeframe, then click **Export PNG** and either download the image or copy it to clipboard.
+
+## Lookup page
+Another feature that was introduced (which should have been included much earlier) is a separate page where you can look up *any* word by typing in the reading, spelling, or definition with an option to mine it.
+
+![lookup](https://i.imgur.com/wphLCdu.png)
+
+It can be accessed from the side nav both on the home page and on the media page.
+
+## Other features
+- Words in dictionary now display frequency and UK tags
+- Reviews tab has been moved to its own page that can be accessed from the side nav
+- You can now unmine a word from the lookup tooltip as well as the newly added lookup page
+- Added new Discord RPC statuses for lookup page, reviews page, and an active immersion session
+
+**Bugfixes:**
+- Fixed the lookup tooltip clipping out when using the app in mini mode
+- Fixed the status sometimes showing "Default title"
+
+<IconLink href="https://github.com/46daishi/tomoyo/releases/tag/v1.5.0" icon={'\ue709'}>Download the update</IconLink>
