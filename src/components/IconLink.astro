@@ -5,9 +5,15 @@ interface Props {
 }
 
 const { href, icon } = Astro.props;
+const isExternal = /^https?:\/\//.test(href);
 ---
 
-<a class="icon-link" href={href}>
+<a
+	class="icon-link"
+	href={href}
+	target={isExternal ? '_blank' : undefined}
+	rel={isExternal ? 'noopener noreferrer' : undefined}
+>
 	<span class="icon-link-icon" aria-hidden="true">{icon}</span>
 	<slot />
 </a>
