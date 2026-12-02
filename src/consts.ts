@@ -1,8 +1,21 @@
 // Place any global data in this file.
 // You can import this data from anywhere in your site by using the `import` keyword.
 
+import pfpImage from './assets/pfp.jpg';
+
 export const SITE_TITLE = 'daishi.moe';
 export const SITE_DESCRIPTION = 'Writer and developer with a passion for visual novels, mahjong, and tech.';
+
+// Shared profile picture, alt text, and attribution used on the homepage and about page.
+export const PFP = {
+	image: pfpImage,
+	alt: "daishi's profile picture",
+	source: {
+		prefix: 'pfp source',
+		label: '@nngw_000',
+		href: 'https://x.com/nngw_000',
+	},
+};
 
 export const PROJECT_TYPES = ['visual-novel', 'light-novel', 'software'] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];

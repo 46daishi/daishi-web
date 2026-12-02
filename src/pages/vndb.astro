@@ -1,0 +1,519 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+
+const VNDB_USER = 'u325493';
+const VNDB_PROFILE = `https://vndb.org/${VNDB_USER}`;
+
+type VndbLabel = { id: number; label: string };
+
+type VndbEntry = {
+	id: string;
+	vote: number | null;
+	started: string | null;
+	finished: string | null;
+	labels: VndbLabel[];
+	vn: {
+		title: string;
+		alttitle: string | null;
+		released: string | null;
+		length_minutes: number | null;
+		average: number | null;
+		image: { url: string; thumbnail: string; sexual: number } | null;
+	};
+};
+
+const STATUS_LABELS: Record<number, string> = {
+	1: 'playing',
+	2: 'finished',
+	3: 'stalled',
+	4: 'dropped',
+	5: 'wishlist',
+	6: 'blacklist',
+};
+
+const STATUS_ORDER = [1, 2, 3, 4, 5, 6];
+
+// Nerd Font glyphs for each list status.
+const STATUS_ICONS: Record<number, string> = {
+	1: '\uf11b', // gamepad
+	2: '\uf00c', // check
+	3: '\uf04c', // pause
+	4: '\uf00d', // times
+	5: '\uf005', // star
+	6: '\uf05e', // ban
+	0: '\uf128', // question
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function fetchVndbPage(page: number) {
+	const body = JSON.stringify({
+		user: VNDB_USER,
+		fields:
+			'id,vote,started,finished,labels{id,label},vn{title,alttitle,released,length_minutes,average,image.url,image.thumbnail,image.sexual}',
+		sort: 'title',
+		results: 100,
+		page,
+	});
+
+	let lastError: unknown;
+
+	for (let attempt = 1; attempt <= 4; attempt++) {
+		try {
+			const response = await fetch('https://api.vndb.org/kana/ulist', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body,
+			});
+
+			if (response.ok) {
+				return (await response.json()) as { results?: VndbEntry[]; more?: boolean };
+			}
+
+			lastError = new Error(`VNDB API responded with ${response.status}`);
+		} catch (error) {
+			lastError = error;
+		}
+
+		await sleep(300 * attempt);
+	}
+
+	throw lastError;
+}
+
+async function fetchVndbList(): Promise<VndbEntry[]> {
+	const entries: VndbEntry[] = [];
+
+	for (let page = 1; page <= 10; page++) {
+		const data = await fetchVndbPage(page);
+		entries.push(...(data.results ?? []));
+
+		if (!data.more) break;
+	}
+
+	return entries;
+}
+
+let entries: VndbEntry[] = [];
+let loadFailed = false;
+
+try {
+	entries = await fetchVndbList();
+} catch (error) {
+	loadFailed = true;
+	console.error('Failed to load VNDB list', error);
+}
+
+const statusOf = (entry: VndbEntry) =>
+	entry.labels.find((label) => label.id !== 7)?.id ?? 0;
+
+// Highest personal rating first, unrated entries last, then alphabetically.
+const byRating = (a: VndbEntry, b: VndbEntry) => {
+	if (a.vote === null && b.vote === null) return a.vn.title.localeCompare(b.vn.title);
+	if (a.vote === null) return 1;
+	if (b.vote === null) return -1;
+	return b.vote - a.vote || a.vn.title.localeCompare(b.vn.title);
+};
+
+const groups = STATUS_ORDER.map((id) => ({
+	id,
+	label: STATUS_LABELS[id],
+	entries: entries.filter((entry) => statusOf(entry) === id).sort(byRating),
+})).filter((group) => group.entries.length > 0);
+
+const unlabeled = entries.filter((entry) => statusOf(entry) === 0).sort(byRating);
+if (unlabeled.length > 0) {
+	groups.push({ id: 0, label: 'unlabeled', entries: unlabeled });
+}
+
+const finishedCount = entries.filter((entry) => statusOf(entry) === 2).length;
+const ratedCount = entries.filter((entry) => entry.vote !== null).length;
+
+// Total play time across everything marked finished.
+const finishedMinutes = entries
+	.filter((entry) => statusOf(entry) === 2)
+	.reduce((total, entry) => total + (entry.vn.length_minutes ?? 0), 0);
+const hoursRead = Math.round(finishedMinutes / 60);
+
+const stats = [
+	{ icon: '\uf03a', value: entries.length.toLocaleString('en-US'), label: 'entries' },
+	{ icon: '\uf00c', value: finishedCount.toLocaleString('en-US'), label: 'finished' },
+	{ icon: '\uf017', value: hoursRead.toLocaleString('en-US'), label: 'hours read' },
+	{ icon: '\uf005', value: ratedCount.toLocaleString('en-US'), label: 'rated' },
+];
+
+// Match VNDB's own "Suggestive" threshold for cover images.
+const isSexualCover = (entry: VndbEntry) => (entry.vn.image?.sexual ?? 0) >= 1;
+
+const formatLength = (minutes: number | null) => {
+	if (!minutes) return null;
+	if (minutes < 60) return `${minutes}m`;
+	return `${Math.round(minutes / 60)}h`;
+};
+
+const formatMeta = (entry: VndbEntry) => {
+	const year = entry.vn.released?.match(/^\d{4}/)?.[0] ?? null;
+	const length = formatLength(entry.vn.length_minutes);
+	return [year, length].filter(Boolean).join(' · ');
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`vndb list | ${SITE_TITLE}`}
+			description="My visual novel reading list, pulled from VNDB."
+		/>
+	</head>
+	<body>
+		<Header />
+		<main class="vndb-page">
+			<header class="page-intro">
+				<span class="section-kicker" lang="ja">読書記録</span>
+				<h1>vndb list</h1>
+				{entries.length > 0 && (
+					<dl class="page-stats">
+						{stats.map((stat) => (
+							<div class="stat">
+								<span class="stat-icon" aria-hidden="true">{stat.icon}</span>
+								<div class="stat-body">
+									<dt class="stat-label">{stat.label}</dt>
+									<dd class="stat-value">{stat.value}</dd>
+								</div>
+							</div>
+						))}
+					</dl>
+				)}
+			</header>
+
+			{(loadFailed || entries.length === 0) && (
+				<p class="list-error">
+					Couldn't load the list right now. You can <a href={VNDB_PROFILE} target="_blank" rel="noreferrer">view it on VNDB</a> instead.
+				</p>
+			)}
+
+			{groups.map((group) => (
+				<section class="vn-group" aria-labelledby={`vn-group-${group.id}`}>
+					<div class="group-heading">
+						<span class="group-icon" aria-hidden="true">{STATUS_ICONS[group.id]}</span>
+						<h2 id={`vn-group-${group.id}`}>{group.label}</h2>
+						<span class="group-count">{group.entries.length}</span>
+					</div>
+
+					<ul class="vn-grid">
+						{group.entries.map((entry) => (
+							<li>
+								<a
+									class="vn-card"
+									href={`https://vndb.org/${entry.id}`}
+									target="_blank"
+									rel="noreferrer"
+									title={entry.vn.alttitle ?? entry.vn.title}
+								>
+									<span class:list={['vn-cover', { 'is-nsfw': isSexualCover(entry) }]}>
+										{entry.vn.image ? (
+											<img
+												src={entry.vn.image.thumbnail || entry.vn.image.url}
+												alt=""
+												width="256"
+												height="384"
+												loading="lazy"
+												decoding="async"
+											/>
+										) : (
+											<span class="vn-cover-fallback" aria-hidden="true">{'\uf02d'}</span>
+										)}
+										{entry.vote !== null && (
+											<span
+												class="vn-rating"
+												style={`--rating-hue: ${entry.vote * 1.2}deg`}
+												aria-hidden="true"
+											>{entry.vote}%</span>
+										)}
+									</span>
+									<span class="vn-title">{entry.vn.title}</span>
+									{formatMeta(entry) && <span class="vn-meta">{formatMeta(entry)}</span>}
+									{entry.vote !== null && (
+										<span class="sr-only">Rated {entry.vote} out of 100</span>
+									)}
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	.page-intro {
+		max-width: 62ch;
+		margin-bottom: 2.5rem;
+	}
+
+	.page-intro h1 {
+		margin-bottom: 0.35rem;
+	}
+
+	.page-intro p {
+		margin: 0;
+		color: hsl(var(--foreground) / 0.82);
+		font-family: var(--font-sazanami);
+		font-size: 1.05rem;
+	}
+
+	.page-stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 1.1rem 0 0;
+		padding: 0;
+	}
+
+	.stat {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.45rem 0.8rem 0.45rem 0.7rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.5rem;
+		background: hsl(var(--muted) / 0.5);
+	}
+
+	.stat-icon {
+		color: hsl(var(--primary));
+		font-family: var(--font-symbols);
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	.stat-body {
+		display: flex;
+		flex-direction: column-reverse;
+		line-height: 1;
+	}
+
+	.stat-value {
+		margin: 0;
+		color: hsl(var(--foreground));
+		font-family: var(--font-mono);
+		font-size: 1rem;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	.stat-label {
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-mono);
+		font-size: 0.6rem;
+		letter-spacing: 0.08em;
+		line-height: 1.4;
+		text-transform: uppercase;
+	}
+
+	.list-error {
+		margin: 0;
+		padding: 1rem 1.1rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.5rem;
+		background: hsl(var(--muted));
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-sazanami);
+	}
+
+	.vn-group + .vn-group {
+		margin-top: 2.5rem;
+	}
+
+	.group-heading {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+	}
+
+	.group-icon {
+		color: hsl(var(--primary));
+		font-family: var(--font-symbols);
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	.group-heading h2 {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		text-transform: lowercase;
+	}
+
+	.group-count {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.4rem;
+		padding: 0.05rem 0.4rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 999px;
+		background: hsl(var(--muted));
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		line-height: 1.4;
+	}
+
+	.vn-grid {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 1.25rem 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.vn-card {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.vn-cover {
+		position: relative;
+		display: block;
+		aspect-ratio: 2 / 3;
+		overflow: hidden;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.5rem;
+		background: hsl(var(--muted));
+		transition:
+			border-color 0.18s ease,
+			box-shadow 0.18s ease,
+			transform 0.18s ease;
+	}
+
+	.vn-cover img {
+		width: 100%;
+		height: 100%;
+		border: 0;
+		object-fit: cover;
+	}
+
+	.vn-cover.is-nsfw img {
+		filter: blur(12px) saturate(0.8);
+		transform: scale(1.08);
+	}
+
+	.vn-cover-fallback {
+		display: grid;
+		width: 100%;
+		height: 100%;
+		place-items: center;
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-symbols);
+		font-size: 1.5rem;
+	}
+
+	.vn-rating {
+		position: absolute;
+		right: 0.4rem;
+		bottom: 0.4rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.5rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 999px;
+		background: hsl(var(--background) / 0.92);
+		color: hsl(var(--rating-hue, 0deg) 72% 36%);
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 700;
+		line-height: 1.4;
+		backdrop-filter: blur(4px);
+	}
+
+	:global(:root[data-theme='dark']) .vn-rating {
+		color: hsl(var(--rating-hue, 0deg) 80% 62%);
+	}
+
+	.vn-card:hover .vn-cover,
+	.vn-card:focus-visible .vn-cover {
+		border-color: hsl(var(--primary) / 0.5);
+		box-shadow: 0 5px 16px hsl(var(--foreground) / 0.12);
+		transform: translateY(-2px);
+	}
+
+	.vn-title {
+		display: -webkit-box;
+		margin-top: 0.55rem;
+		overflow: hidden;
+		color: hsl(var(--foreground));
+		font-family: var(--font-serif);
+		font-size: 0.9rem;
+		font-weight: 600;
+		line-height: 1.35;
+		letter-spacing: -0.01em;
+		text-wrap: pretty;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.vn-card:hover .vn-title,
+	.vn-card:focus-visible .vn-title {
+		color: hsl(var(--primary));
+	}
+
+	.vn-meta {
+		margin-top: 0.25rem;
+		color: hsl(var(--foreground) / 0.8);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	:global(:root[data-theme='dark']) .vn-meta {
+		color: hsl(var(--foreground) / 0.88);
+	}
+
+	@media (max-width: 880px) {
+		.vn-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 680px) {
+		.vn-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 460px) {
+		.vn-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1rem 0.75rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.vn-cover {
+			transition: none;
+		}
+
+		.vn-card:hover .vn-cover,
+		.vn-card:focus-visible .vn-cover {
+			transform: none;
+		}
+	}
+</style>

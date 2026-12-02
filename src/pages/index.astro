@@ -1,7 +1,6 @@
 ---
 import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
-import pfp from '../assets/pfp.jpg';
 import DefaultShareImage from '../assets/og-default.png';
 import cursorSprite from '../assets/icons/cursor0.bmp?url';
 import BaseHead from '../components/BaseHead.astro';
@@ -13,7 +12,7 @@ import HanaDivider from '../components/HanaDivider.astro';
 import Header from '../components/Header.astro';
 import ProfileFacts from '../components/ProfileFacts.astro';
 import SectionLink from '../components/SectionLink.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { PFP, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
@@ -59,9 +58,9 @@ const featuredProjects = projects
 			<section class="intro" aria-labelledby="intro-heading">
 				<div class="intro-aside">
 					<figure class="portrait">
-						<Image src={pfp} alt="daishi's profile picture" width={360} height={360} loading="eager" />
+						<Image src={PFP.image} alt={PFP.alt} width={360} height={360} loading="eager" />
 						<figcaption>
-							pfp source <a href="https://x.com/nngw_000" target="_blank" rel="noreferrer">@nngw_000</a>
+							{PFP.source.prefix} <a href={PFP.source.href} target="_blank" rel="noreferrer">{PFP.source.label}</a>
 						</figcaption>
 					</figure>
 					<div class="social-links">

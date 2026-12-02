@@ -17,13 +17,12 @@ import interestMahjong from '../assets/interests/mahjong.png';
 import interestProgramming from '../assets/interests/linux.gif';
 import interestVisualNovels from '../assets/interests/visual-novels.png';
 import interestWriting from '../assets/interests/writing.gif';
-import pfp from '../assets/pfp.jpg';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import HanaDivider from '../components/HanaDivider.astro';
 import Header from '../components/Header.astro';
 import ProfileFacts from '../components/ProfileFacts.astro';
-import { SITE_TITLE } from '../consts';
+import { PFP, SITE_TITLE } from '../consts';
 
 const currentlyInto = [
 	{ title: 'Final Fantasy VII Remake', icon: 'https://cdn2.steamgriddb.com/icon_thumb/d6cf4da5ced8580c991e16fb54faa1b6.png' },
@@ -83,9 +82,9 @@ const bioParagraphs: BioToken[][] = [
 			<section class="about-intro" aria-labelledby="about-heading">
 				<div class="about-side">
 					<figure class="about-portrait">
-						<Image src={pfp} alt="daishi's profile picture" width={360} height={360} />
+						<Image src={PFP.image} alt={PFP.alt} width={360} height={360} />
 						<figcaption>
-							pfp source <a href="https://x.com/nngw_000" target="_blank" rel="noreferrer">@nngw_000</a>
+							{PFP.source.prefix} <a href={PFP.source.href} target="_blank" rel="noreferrer">{PFP.source.label}</a>
 						</figcaption>
 					</figure>
 
@@ -115,6 +114,11 @@ const bioParagraphs: BioToken[][] = [
 					</nav>
 
 					<ProfileFacts />
+
+					<a class="vndb-button" href="/vndb/">
+						<span class="vndb-button-icon" aria-hidden="true">{'\uf02d'}</span>
+						<span>VNDB list</span>
+					</a>
 				</div>
 
 				<div class="about-copy">
@@ -522,6 +526,48 @@ const bioParagraphs: BioToken[][] = [
 		image-rendering: pixelated;
 	}
 
+	.vndb-button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		margin-top: 0.75rem;
+		padding: 0.45rem 0.5rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 8px;
+		background: hsl(var(--card));
+		color: hsl(var(--foreground));
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-decoration: none;
+		text-transform: uppercase;
+		transition:
+			background-color 0.16s ease,
+			border-color 0.16s ease,
+			color 0.16s ease;
+	}
+
+	.vndb-button:hover,
+	.vndb-button:focus-visible {
+		border-color: hsl(var(--primary) / 0.5);
+		background: hsl(var(--primary) / 0.08);
+		color: hsl(var(--primary));
+	}
+
+	.vndb-button-icon,
+	.vndb-button-arrow {
+		font-family: var(--font-symbols);
+		font-size: 0.9em;
+		line-height: 1;
+	}
+
+	.vndb-button-arrow {
+		margin-left: 0.1rem;
+		opacity: 0.65;
+	}
+
 	.about-socials {
 		display: flex;
 		flex-wrap: wrap;
@@ -751,7 +797,8 @@ const bioParagraphs: BioToken[][] = [
 				"portrait heading"
 				"portrait facts"
 				"links facts"
-				"bio bio";
+				"bio bio"
+				"cta cta";
 			column-gap: 1rem;
 			row-gap: 0.75rem;
 		}
@@ -784,6 +831,11 @@ const bioParagraphs: BioToken[][] = [
 			grid-area: facts;
 			align-self: start;
 			margin: 0;
+		}
+
+		.vndb-button {
+			grid-area: cta;
+			margin-top: 0;
 		}
 
 		.about-bio {
@@ -826,7 +878,8 @@ const bioParagraphs: BioToken[][] = [
 		.interest-grid li,
 		.media-card,
 		.media-cover,
-		.currently-row li {
+		.currently-row li,
+		.vndb-button {
 			transition: none;
 		}
 
