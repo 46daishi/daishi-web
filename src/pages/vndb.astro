@@ -145,8 +145,8 @@ const stats = [
 	{ icon: '\uf005', value: ratedCount.toLocaleString('en-US'), label: 'rated' },
 ];
 
-// Match VNDB's own "Suggestive" threshold for cover images.
-const isSexualCover = (entry: VndbEntry) => (entry.vn.image?.sexual ?? 0) >= 1;
+// VNDB uses 1 for suggestive and 2 for explicit cover images.
+const isSexualCover = (entry: VndbEntry) => (entry.vn.image?.sexual ?? 0) >= 2;
 
 const formatLength = (minutes: number | null) => {
 	if (!minutes) return null;
@@ -409,7 +409,7 @@ const formatMeta = (entry: VndbEntry) => {
 	}
 
 	.vn-cover.is-nsfw img {
-		filter: blur(12px) saturate(0.8);
+		filter: blur(10px) saturate(0.8);
 		transform: scale(1.08);
 	}
 
