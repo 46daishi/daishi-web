@@ -1,0 +1,72 @@
+---
+title: 'tomoyo v1.6.0 is out!'
+description: 'This update brings you stat sharing, a new lookup page, and more.'
+pubDate: 'Dec 05 2026'
+heroImage: '../../assets/blog/tomoyo-160.jpg'
+tags: [updates]
+project: tomoyo
+featured: true
+---
+
+import ScreenshotGallery from '../../components/projects/ScreenshotGallery.astro';
+import IconLink from '../../components/IconLink.astro';
+
+Quite soon, but the next major update for tomoyo is out! **v1.6.0** brings you features such as kanji lookup, custom tags, and many UI improvements.
+
+<IconLink href="https://github.com/46daishi/tomoyo/releases/tag/v1.6.0" icon={'\ue709'}>Download tomoyo v1.6.0 here</IconLink>
+
+## Kanji integration
+You can now look up kanji in the app and see what kanji any non-kana word consists of. The new menu provide information such as meaning, readings, kanji frequencies, radicals, and example words. Powered by KANJIDIC2, provided in the release's resources.
+
+The kanji lookup can be found in the lookup tooltip when you click on a word while reading, on the newly added lookup page, and on the dictionary page when you click the 漢 button in any mined word card.
+
+<ScreenshotGallery
+	images={[
+		'https://i.imgur.com/G2uKJHN.png',
+		'https://i.imgur.com/M3eGYYL.png',
+		'https://i.imgur.com/UrwcJPo.png',
+	]}
+/>
+
+## Custom tags
+Previously, words could only have media tags - tags of media it was mined from. With this update, you can create tags of your own and append them to your words. This can be done by clicking the + button near a word's media tags on the dictionary page.
+
+<ScreenshotGallery
+	images={[
+		'https://i.imgur.com/lzo8P83.png',
+		'https://i.imgur.com/sgrnKl8.png',
+	]}
+/>
+
+What are tags useful for? Currently, two things:
+- Filtering dictionary words by a specific tag
+- Reviewing only words with a particular tag via custom review
+
+## UI improvements and tweaks
+### Dropdown revamp
+Dropdown elements throughout the app were given a revamp and now use a custom select menu rather than native. This makes them more in tune with the styling of the app and allows it to display more information and have additional functionality. 
+
+For example, the time range selector on the statistics page has received a calendar component where you can freely pick the start and end date.
+
+<ScreenshotGallery
+	images={[
+		'https://i.imgur.com/1xjebvh.png',
+		'https://i.imgur.com/5H3r47b.png',
+		'https://i.imgur.com/8jO8BJj.png',
+		'https://i.imgur.com/PA4gC1G.png',
+	]}
+/>
+
+### Profile banners
+This update introduced also introduced profile banners: just like with the pfp, you can now set a banner image that will appear on the statistics page alongside it, as well as when you export your immersion stats.
+
+In the meantime, stat exports were given a much neater look.
+
+![banners](https://i.imgur.com/ar37X1y.png)
+
+## Other changes
+- Option to exclude a media entry from being counted for statistics
+- Minor stylistic tweaks here and there
+
+
+<IconLink href="https://github.com/46daishi/tomoyo/releases/tag/v1.6.0" icon={'\ue709'}>Download the update</IconLink>
