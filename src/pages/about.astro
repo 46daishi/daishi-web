@@ -24,12 +24,18 @@ import Header from '../components/Header.astro';
 import ProfileFacts from '../components/ProfileFacts.astro';
 import { PFP, SITE_TITLE } from '../consts';
 
-const currentlyInto = [
+type CurrentlyInto = { title: string; icon: string; description?: string };
+
+const currentlyInto: CurrentlyInto[] = [
+    { title: 'Silver Palace', icon: 'https://kaleoz-media.seagmcdn.com/kaleoz-store/202612/oss-7899c4574f0e2e896af755680a1a4a6d.jpg', description: 'EU 4000434853' },
 	{ title: 'Final Fantasy VII Remake', icon: 'https://cdn2.steamgriddb.com/icon_thumb/d6cf4da5ced8580c991e16fb54faa1b6.png' },
 	{ title: 'Baldur\'s Gate 3', icon: 'https://cdn2.steamgriddb.com/icon/0cd60efb5578cd967c3c23894f305800/32/256x256.png' },
 	{ title: 'Yosuga no Sora', icon: 'https://cdn2.steamgriddb.com/icon/f1ce00c04b55f6c2d825498cc86a296e/8/32x32.png' },
 	{ title: 'The House in Fata Morgana', icon: 'https://i.pinimg.com/736x/3e/4d/7f/3e4d7f9c31407cc18806d635592bbc6a.jpg' },
-	{ title: 'Petit Planet', icon: 'https://i.redd.it/g7trrqhnjpqf1.jpeg' },
+	{ title: 'Petit Planet', icon: 'https://i.redd.it/g7trrqhnjpqf1.jpeg', description: 'EU 700457308' },
+	{ title: 'I/O revision II', icon: 'https://images.igdb.com/igdb/image/upload/t_720p/co6wpr.jpg' },
+	{ title: '最悪なる災厄人間に捧ぐ', icon: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQC1i_YemmZ5ltoT7Q7Mkpff2OvbWit3_oDC_L57ODmHw&s=10' },
+	{ title: 'Mahjong Soul', icon: 'https://cdn.aptoide.com/imgs/4/6/d/46d039c55f2f0f3d4f531f1dfbeebfd7_icon.jpg', description: 'UID: 141399271' },
 ];
 
 const favoriteMedia = [
@@ -266,6 +272,7 @@ const bioParagraphs: BioToken[][] = [
 								/>
 							</span>
 							<span class="currently-name">{item.title}</span>
+							{item.description && <span class="currently-description">{item.description}</span>}
 						</li>
 					))}
 				</ul>
@@ -698,6 +705,14 @@ const bioParagraphs: BioToken[][] = [
 		font-size: 0.82rem;
 		line-height: 1.35;
 		text-wrap: balance;
+	}
+
+	.currently-description {
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
 	}
 
 	@media (hover: hover) {
