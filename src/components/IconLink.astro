@@ -28,6 +28,12 @@ const isExternal = /^https?:\/\//.test(href);
 		font-size: 1.15rem;
 	}
 
+	:global(.prose) .icon-link {
+		display: flex;
+		width: fit-content;
+		margin-bottom: 1.5rem;
+	}
+
 	:global(.project-content) .icon-link {
 		color: hsl(var(--primary));
 	}

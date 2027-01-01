@@ -1,0 +1,44 @@
+---
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+
+interface Props {
+	project: string;
+	tabindex?: number;
+}
+
+const { project, tabindex } = Astro.props;
+const projectEntry = await getEntry('projects', project);
+
+if (!projectEntry) {
+	throw new Error(`ProjectIconLink: no project found with content ID "${project}".`);
+}
+
+const href = `/projects/${projectEntry.id}/`;
+---
+
+<a
+	class="project-icon-link link-with-icon"
+	href={href}
+	tabindex={tabindex}
+>
+	<Image class="project-icon" src={projectEntry.data.icon} alt="" width={48} height={48} loading="lazy" />
+	<slot>{projectEntry.data.title}</slot>
+</a>
+
+<style>
+	.project-icon-link {
+		white-space: nowrap;
+	}
+
+	.project-icon {
+		display: inline-block;
+		width: 1.15em;
+		height: 1.15em;
+		margin: 0 0.32em 0 0;
+		border: 0;
+		border-radius: 0.22em;
+		object-fit: cover;
+		vertical-align: -0.2em;
+	}
+</style>
