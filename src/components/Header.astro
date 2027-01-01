@@ -40,13 +40,22 @@ const navItems = [
 		<nav class="site-nav" aria-label="Primary navigation">
 			<ul>
 				{navItems.map((item, index) => (
-					<li>
+				<li class:list={{ 'nav-item-with-submenu': item.href === '/about' }}>
 						{index > 0 && (
 							<span class="nav-sep" aria-hidden="true">
 								<Image src={hana} alt="" width={24} height={24} />
 							</span>
 						)}
-						<HeaderLink href={item.href}>{item.label}</HeaderLink>
+						<HeaderLink
+							href={item.href}
+							class={item.href === '/about' ? 'about-nav-link' : undefined}
+						>{item.label}</HeaderLink>
+					{item.href === '/about' && (
+						<ul class="nav-submenu" aria-label="About pages">
+							<li><a href="/vndb/">VNDB list</a></li>
+							<li><a href="/media-thread/">Media thread</a></li>
+						</ul>
+					)}
 					</li>
 				))}
 			</ul>
@@ -189,7 +198,7 @@ const navItems = [
 		min-width: 0;
 	}
 
-	.site-nav ul {
+	.site-nav > ul {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -203,6 +212,64 @@ const navItems = [
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
+	}
+
+	.site-nav .nav-item-with-submenu {
+		position: relative;
+	}
+
+	.site-nav .nav-submenu {
+		position: absolute;
+		top: calc(100% - 0.2rem);
+		right: 0;
+		z-index: 1;
+		display: grid;
+		gap: 0.15rem;
+		width: max-content;
+		margin: 0;
+		padding: 0.35rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.45rem;
+		background: hsl(var(--background) / 0.98);
+		list-style: none;
+		opacity: 0;
+		pointer-events: none;
+		visibility: hidden;
+		transform: translateY(-0.2rem);
+		transition:
+			opacity 0.14s ease 0.25s,
+			transform 0.14s ease 0.25s,
+			visibility 0s linear 0.39s;
+	}
+
+	.site-nav .nav-item-with-submenu:hover .nav-submenu,
+	.site-nav .nav-item-with-submenu:focus-within .nav-submenu {
+		opacity: 1;
+		pointer-events: auto;
+		visibility: visible;
+		transform: translateY(0);
+		transition-delay: 0.25s, 0.25s, 0s;
+	}
+
+	.site-nav .nav-submenu li {
+		display: block;
+	}
+
+	.site-nav .nav-submenu a {
+		display: flex;
+		justify-content: flex-end;
+		min-height: 2rem;
+		padding: 0.35rem 0.6rem;
+		border-radius: 0.25rem;
+		font-size: 0.7rem;
+		letter-spacing: 0.04em;
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.site-nav .nav-submenu a:hover,
+	.site-nav .nav-submenu a:focus-visible {
+		background: hsl(var(--primary) / 0.08);
 	}
 
 	.nav-sep {
@@ -238,6 +305,20 @@ const navItems = [
 	.site-nav a:focus-visible,
 	.site-nav a.active {
 		color: hsl(var(--primary));
+	}
+
+	.site-nav .about-nav-link {
+		gap: 0.45rem;
+	}
+
+	.site-nav .about-nav-link::after {
+		width: 0.35rem;
+		height: 0.35rem;
+		margin-top: -0.2rem;
+		border-right: 1.5px solid currentColor;
+		border-bottom: 1.5px solid currentColor;
+		content: '';
+		transform: rotate(45deg);
 	}
 
 	.header-actions {
@@ -356,7 +437,7 @@ const navItems = [
 			margin-left: 0;
 		}
 
-		.site-nav ul {
+		.site-nav > ul {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
 			gap: 0.55rem;
@@ -398,7 +479,7 @@ const navItems = [
 			font-size: 1.1rem;
 		}
 
-		.site-nav ul {
+		.site-nav > ul {
 			gap: 0.45rem;
 		}
 
@@ -415,6 +496,7 @@ const navItems = [
 	@media (prefers-reduced-motion: reduce) {
 		.brand,
 		.site-nav a,
+		.site-nav .nav-submenu,
 		.theme-toggle,
 		.theme-track,
 		.theme-knob {

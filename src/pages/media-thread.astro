@@ -1,9 +1,10 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { SITE_TITLE } from '../consts';
+import { PFP, SITE_TITLE } from '../consts';
 
 const currentYear = new Date().getFullYear();
 const entries = (await getCollection('mediaThread')).sort(
@@ -87,11 +88,14 @@ const coverIconForType = (type: string) => {
 				{dateGroups.map((group) => (
 					<li data-media-entry data-year={group.year} hidden={group.year !== currentYear}>
 						<section class="media-date-group">
-							<h2 class="media-date-heading">
-								<time datetime={group.date.toISOString()} lang="ja">
+							<header class="post-header">
+								<Image class="post-avatar" src={PFP.image} alt="" width={36} height={36} />
+								<span class="post-author">Dai</span>
+								<span class="post-separator" aria-hidden="true">·</span>
+								<time class="post-date" datetime={group.date.toISOString()} lang="ja">
 									{formatDate.format(group.date)}
 								</time>
-							</h2>
+							</header>
 							<div class="media-day-list">
 								{group.entries.map(({ entry, Content }) => (
 									<article class="media-entry">
@@ -203,14 +207,57 @@ const coverIconForType = (type: string) => {
 	}
 
 	.media-thread-list li {
-		margin-bottom: 1.75rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.media-date-group {
+		padding: 0.8rem 0.9rem;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.5rem;
+		transition: border-color 0.16s ease;
+	}
+
+	.media-date-group:hover {
+		border-color: hsl(var(--primary) / 0.55);
+	}
+
+	.post-header {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		margin-bottom: 0.8rem;
+	}
+
+	.post-avatar {
+		width: 1.8rem;
+		height: 1.8rem;
+		margin-right: 0.15rem;
+		border: 0;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.post-author {
+		color: hsl(var(--foreground));
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: 600;
+	}
+
+	.post-separator {
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+	}
+
+	.post-date {
+		color: hsl(var(--primary));
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
 	}
 
 	.media-entry {
-		padding: 0.6rem 0.75rem;
-		border: 1px solid hsl(var(--border));
-		border-radius: 0.45rem;
-		transition: border-color 0.16s ease;
+		padding: 0;
 	}
 
 	.media-entry-layout {
@@ -242,18 +289,9 @@ const coverIconForType = (type: string) => {
 		min-width: 0;
 	}
 
-	.media-date-heading {
-		margin: 0 0 0.75rem;
-		color: hsl(var(--primary));
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-	}
-
 	.media-day-list {
 		display: grid;
-		gap: 1rem;
+		gap: 0.8rem;
 	}
 
 	.media-entry h3 {
@@ -296,12 +334,8 @@ const coverIconForType = (type: string) => {
 		font-size: 0.85rem;
 	}
 
-	.media-entry:hover {
-		border-color: hsl(var(--primary) / 0.55);
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		.media-entry {
+		.media-date-group {
 			transition: none;
 		}
 	}
