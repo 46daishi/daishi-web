@@ -171,7 +171,7 @@ const formatMeta = (entry: VndbEntry) => {
 	</head>
 	<body>
 		<Header />
-		<main class="vndb-page">
+		<main class="vndb-page" data-vndb-page data-view="list">
 			<header class="page-intro">
 				<span class="section-kicker" lang="ja">読書記録</span>
 				<h1>vndb list</h1>
@@ -190,6 +190,15 @@ const formatMeta = (entry: VndbEntry) => {
 				)}
 			</header>
 
+			<nav class="view-toggle" aria-label="List view">
+					<button class="view-button" type="button" data-view-button="covers" aria-label="Cover view" aria-pressed="false" title="Cover view">
+						<span aria-hidden="true">{'\uf03e'}</span>
+					</button>
+					<button class="view-button" type="button" data-view-button="list" aria-label="List view" aria-pressed="true" title="List view">
+						<span aria-hidden="true">{'\uf03a'}</span>
+					</button>
+			</nav>
+
 			{(loadFailed || entries.length === 0) && (
 				<p class="list-error">
 					Couldn't load the list right now. You can <a href={VNDB_PROFILE} target="_blank" rel="noreferrer">view it on VNDB</a> instead.
@@ -198,52 +207,128 @@ const formatMeta = (entry: VndbEntry) => {
 
 			{groups.map((group) => (
 				<section class="vn-group" aria-labelledby={`vn-group-${group.id}`}>
-					<div class="group-heading">
-						<span class="group-icon" aria-hidden="true">{STATUS_ICONS[group.id]}</span>
-						<h2 id={`vn-group-${group.id}`}>{group.label}</h2>
-						<span class="group-count">{group.entries.length}</span>
-					</div>
+					<h2 class="group-heading" id={`vn-group-${group.id}`}>
+						<button
+							class="group-toggle"
+							type="button"
+							aria-expanded="true"
+							aria-controls={`vn-group-content-${group.id}`}
+							data-group-toggle
+						>
+							<span class="group-icon" aria-hidden="true">{STATUS_ICONS[group.id]}</span>
+							<span>{group.label}</span>
+							<span class="group-count">{group.entries.length}</span>
+							<span class="group-chevron" aria-hidden="true"></span>
+						</button>
+					</h2>
 
-					<ul class="vn-grid">
-						{group.entries.map((entry) => (
-							<li>
-								<a
-									class="vn-card"
-									href={`https://vndb.org/${entry.id}`}
-									target="_blank"
-									rel="noreferrer"
-									title={entry.vn.alttitle ?? entry.vn.title}
-								>
-									<span class:list={['vn-cover', { 'is-nsfw': isSexualCover(entry) }]}>
-										{entry.vn.image ? (
-											<img
-												src={entry.vn.image.thumbnail || entry.vn.image.url}
-												alt=""
-												width="256"
-												height="384"
-												loading="lazy"
-												decoding="async"
-											/>
-										) : (
-											<span class="vn-cover-fallback" aria-hidden="true">{'\uf02d'}</span>
-										)}
+					<div class="vn-group-content" id={`vn-group-content-${group.id}`}>
+						<ul class="vn-grid">
+							{group.entries.map((entry) => (
+								<li>
+									<a
+										class="vn-card"
+										href={`https://vndb.org/${entry.id}`}
+										target="_blank"
+										rel="noreferrer"
+										title={entry.vn.alttitle ?? entry.vn.title}
+									>
+										<span class:list={['vn-cover', { 'is-nsfw': isSexualCover(entry) }]}>
+											{entry.vn.image ? (
+												<img
+													src={entry.vn.image.thumbnail || entry.vn.image.url}
+													alt=""
+													width="256"
+													height="384"
+													loading="lazy"
+													decoding="async"
+												/>
+											) : (
+												<span class="vn-cover-fallback" aria-hidden="true">{'\uf02d'}</span>
+											)}
+											{entry.vote !== null && (
+												<span
+													class="vn-rating"
+													style={`--rating-hue: ${entry.vote * 1.2}deg`}
+													aria-hidden="true"
+												>{entry.vote}%</span>
+											)}
+										</span>
+										<span class="vn-title">{entry.vn.title}</span>
+										{formatMeta(entry) && <span class="vn-meta">{formatMeta(entry)}</span>}
 										{entry.vote !== null && (
-											<span
-												class="vn-rating"
-												style={`--rating-hue: ${entry.vote * 1.2}deg`}
-												aria-hidden="true"
-											>{entry.vote}%</span>
+											<span class="sr-only">Rated {entry.vote} out of 100</span>
 										)}
-									</span>
-									<span class="vn-title">{entry.vn.title}</span>
-									{formatMeta(entry) && <span class="vn-meta">{formatMeta(entry)}</span>}
-									{entry.vote !== null && (
-										<span class="sr-only">Rated {entry.vote} out of 100</span>
-									)}
-								</a>
-							</li>
-						))}
-					</ul>
+									</a>
+								</li>
+							))}
+						</ul>
+						<div
+							class="vn-table-wrap"
+							role="region"
+							aria-label={`${group.label} visual novels`}
+							tabindex="0"
+						>
+							<table class="vn-table" aria-labelledby={`vn-group-${group.id}`}>
+								<colgroup>
+									<col />
+									<col class="vn-column-rating" />
+									<col class="vn-column-released" />
+									<col class="vn-column-length" />
+								</colgroup>
+								<thead>
+									<tr>
+										<th scope="col">visual novel</th>
+										<th scope="col">rating</th>
+										<th scope="col">released</th>
+										<th scope="col">length</th>
+									</tr>
+								</thead>
+								<tbody>
+									{group.entries.map((entry) => (
+										<tr>
+											<td>
+												<div class="vn-table-title">
+													<span class:list={['vn-table-cover', { 'is-nsfw': isSexualCover(entry) }]}>
+														{entry.vn.image ? (
+															<img
+																src={entry.vn.image.thumbnail || entry.vn.image.url}
+																alt=""
+																width="36"
+																height="54"
+																loading="lazy"
+																decoding="async"
+															/>
+														) : (
+															<span class="vn-cover-fallback" aria-hidden="true">{'\uf02d'}</span>
+														)}
+													</span>
+													<a
+														href={`https://vndb.org/${entry.id}`}
+														target="_blank"
+														rel="noreferrer"
+														title={entry.vn.alttitle ?? entry.vn.title}
+													>{entry.vn.title}</a>
+												</div>
+											</td>
+											<td>
+												{entry.vote !== null ? (
+													<span
+														class="vn-table-rating"
+														style={`--rating-hue: ${entry.vote * 1.2}deg`}
+													>{entry.vote}%</span>
+												) : (
+													<span class="vn-table-unrated">—</span>
+												)}
+											</td>
+											<td>{entry.vn.released?.match(/^\d{4}/)?.[0] ?? '—'}</td>
+											<td>{formatLength(entry.vn.length_minutes) ?? '—'}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
 				</section>
 			))}
 		</main>
@@ -251,10 +336,72 @@ const formatMeta = (entry: VndbEntry) => {
 	</body>
 </html>
 
+<script>
+	const page = document.querySelector<HTMLElement>('[data-vndb-page]');
+	const viewButtons = document.querySelectorAll<HTMLButtonElement>('[data-view-button]');
+
+	for (const button of viewButtons) {
+		button.addEventListener('click', () => {
+			const view = button.dataset.viewButton;
+			if (!page || (view !== 'covers' && view !== 'list')) return;
+
+			page.dataset.view = view;
+			for (const viewButton of viewButtons) {
+				viewButton.setAttribute('aria-pressed', String(viewButton === button));
+			}
+		});
+	}
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-group-toggle]')) {
+		button.addEventListener('click', () => {
+			const contentId = button.getAttribute('aria-controls');
+			const content = contentId ? document.getElementById(contentId) : null;
+			if (!content) return;
+
+			const expanded = button.getAttribute('aria-expanded') === 'true';
+			button.setAttribute('aria-expanded', String(!expanded));
+			content.hidden = expanded;
+		});
+	}
+</script>
+
 <style>
 	.page-intro {
 		max-width: 62ch;
 		margin-bottom: 2.5rem;
+	}
+
+	.view-toggle {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.35rem;
+		margin: -1.5rem 0 1.25rem;
+	}
+
+	.view-button {
+		display: grid;
+		width: 2rem;
+		height: 2rem;
+		place-items: center;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.35rem;
+		background: hsl(var(--muted) / 0.5);
+		color: hsl(var(--muted-foreground));
+		font-family: var(--font-symbols);
+		font-size: 0.9rem;
+		cursor: pointer;
+	}
+
+	.view-button[aria-pressed='true'] {
+		border-color: hsl(var(--primary) / 0.55);
+		background: hsl(var(--primary) / 0.1);
+		color: hsl(var(--primary));
+	}
+
+	.view-button:focus-visible,
+	.group-toggle:focus-visible {
+		outline: 2px solid hsl(var(--primary));
+		outline-offset: 3px;
 	}
 
 	.page-intro h1 {
@@ -333,10 +480,20 @@ const formatMeta = (entry: VndbEntry) => {
 	}
 
 	.group-heading {
+		margin: 0 0 1rem;
+	}
+
+	.group-toggle {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		margin-bottom: 1rem;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		text-align: left;
+		cursor: pointer;
 	}
 
 	.group-icon {
@@ -346,8 +503,7 @@ const formatMeta = (entry: VndbEntry) => {
 		line-height: 1;
 	}
 
-	.group-heading h2 {
-		margin: 0;
+	.group-toggle > span:nth-child(2) {
 		font-family: var(--font-mono);
 		font-size: 1rem;
 		font-weight: 600;
@@ -370,6 +526,20 @@ const formatMeta = (entry: VndbEntry) => {
 		line-height: 1.4;
 	}
 
+	.group-chevron {
+		width: 0.45rem;
+		height: 0.45rem;
+		margin-left: auto;
+		border-right: 1.5px solid hsl(var(--muted-foreground));
+		border-bottom: 1.5px solid hsl(var(--muted-foreground));
+		transform: translateY(-0.1rem) rotate(45deg);
+		transition: transform 0.16s ease;
+	}
+
+	.group-toggle[aria-expanded='true'] .group-chevron {
+		transform: translateY(0.1rem) rotate(225deg);
+	}
+
 	.vn-grid {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -377,6 +547,133 @@ const formatMeta = (entry: VndbEntry) => {
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.vn-table-wrap {
+		display: none;
+		overflow-x: auto;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.5rem;
+		background: hsl(var(--card));
+	}
+
+	[data-vndb-page][data-view='list'] .vn-grid {
+		display: none;
+	}
+
+	[data-vndb-page][data-view='list'] .vn-table-wrap {
+		display: block;
+	}
+
+	.vn-table {
+		width: 100%;
+		min-width: 34rem;
+		border-collapse: collapse;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		text-align: left;
+		table-layout: fixed;
+	}
+
+	.vn-column-rating {
+		width: 7rem;
+	}
+
+	.vn-column-released {
+		width: 7rem;
+	}
+
+	.vn-column-length {
+		width: 6rem;
+	}
+
+	.vn-table th {
+		padding: 0.65rem 0.8rem;
+		border-bottom: 1px solid hsl(var(--border));
+		background: hsl(var(--muted) / 0.75);
+		color: hsl(var(--muted-foreground));
+		font-size: 0.65rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.vn-table td {
+		padding: 0.45rem 0.8rem;
+		border-bottom: 1px solid hsl(var(--border) / 0.65);
+		color: hsl(var(--foreground) / 0.82);
+		white-space: nowrap;
+	}
+
+	.vn-table tr:last-child td {
+		border-bottom: 0;
+	}
+
+	.vn-table-title {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		min-width: 15rem;
+	}
+
+	.vn-table-title a {
+		min-width: 0;
+		max-width: 36ch;
+		overflow: hidden;
+		color: hsl(var(--foreground));
+		font-family: var(--font-serif);
+		font-size: 0.88rem;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.vn-table-title a:hover,
+	.vn-table-title a:focus-visible {
+		color: hsl(var(--primary));
+	}
+
+	.vn-table-cover {
+		position: relative;
+		display: grid;
+		flex: 0 0 2.25rem;
+		width: 2.25rem;
+		height: 3.375rem;
+		overflow: hidden;
+		place-items: center;
+		border: 1px solid hsl(var(--border));
+		border-radius: 0.2rem;
+		background: hsl(var(--muted));
+	}
+
+	.vn-table-cover img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.vn-table-cover.is-nsfw img {
+		filter: blur(4px) saturate(0.8);
+		transform: scale(1.08);
+	}
+
+	.vn-table-cover .vn-cover-fallback {
+		font-size: 0.85rem;
+	}
+
+	.vn-table-rating {
+		color: hsl(var(--rating-hue, 0deg) 72% 36%);
+		font-weight: 700;
+	}
+
+	:global(:root[data-theme='dark']) .vn-table-rating {
+		color: hsl(var(--rating-hue, 0deg) 80% 62%);
+	}
+
+	.vn-table-unrated {
+		color: hsl(var(--muted-foreground));
 	}
 
 	.vn-card {

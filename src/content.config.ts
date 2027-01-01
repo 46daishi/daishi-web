@@ -28,6 +28,16 @@ const log = defineCollection({
 	}),
 });
 
+const mediaThread = defineCollection({
+	loader: glob({ base: './src/content/media-thread', pattern: '**/*.{md,mdx}' }),
+	schema: z.object({
+		title: z.string(),
+		type: z.string().trim().min(1),
+		date: z.coerce.date(),
+		cover: z.string().trim().min(1).optional(),
+	}),
+});
+
 const projects = defineCollection({
 	loader: glob({ base: './src/content/projects', pattern: '**/*.{md,mdx}' }),
 	schema: ({ image }) =>
@@ -60,4 +70,4 @@ const projects = defineCollection({
 		}),
 });
 
-export const collections = { blog, log, projects };
+export const collections = { blog, log, mediaThread, projects };

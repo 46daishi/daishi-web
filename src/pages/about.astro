@@ -121,10 +121,16 @@ const bioParagraphs: BioToken[][] = [
 
 					<ProfileFacts />
 
-					<a class="vndb-button" href="/vndb/">
-						<span class="vndb-button-icon" aria-hidden="true">{'\uf02d'}</span>
-						<span>VNDB list</span>
-					</a>
+					<nav class="profile-actions" aria-label="Media logs">
+						<a class="profile-action" href="/vndb/">
+							<span class="profile-action-icon" aria-hidden="true">{'\uf02d'}</span>
+							<span class="profile-action-label">VNDB list</span>
+						</a>
+						<a class="profile-action" href="/media-thread/">
+							<span class="profile-action-icon" aria-hidden="true">{'\uf03a'}</span>
+							<span class="profile-action-label">Media thread</span>
+						</a>
+					</nav>
 				</div>
 
 				<div class="about-copy">
@@ -533,46 +539,46 @@ const bioParagraphs: BioToken[][] = [
 		image-rendering: pixelated;
 	}
 
-	.vndb-button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4rem;
+	.profile-actions {
+		display: grid;
+		justify-items: start;
+		gap: 0.25rem;
 		margin-top: 0.75rem;
-		padding: 0.45rem 0.5rem;
-		border: 1px solid hsl(var(--border));
-		border-radius: 8px;
-		background: hsl(var(--card));
-		color: hsl(var(--foreground));
-		font-family: var(--font-mono);
-		font-size: 0.66rem;
-		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-decoration: none;
-		text-transform: uppercase;
-		transition:
-			background-color 0.16s ease,
-			border-color 0.16s ease,
-			color 0.16s ease;
 	}
 
-	.vndb-button:hover,
-	.vndb-button:focus-visible {
-		border-color: hsl(var(--primary) / 0.5);
-		background: hsl(var(--primary) / 0.08);
+	.profile-action {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: hsl(var(--foreground) / 0.76);
+		font-family: var(--font-sazanami);
+		font-size: 0.8rem;
+		font-weight: 600;
+		line-height: 1.5;
+		text-decoration: none;
+		transition: color 0.16s ease;
+	}
+
+	.profile-action:hover,
+	.profile-action:focus-visible {
 		color: hsl(var(--primary));
 	}
 
-	.vndb-button-icon,
-	.vndb-button-arrow {
+	.profile-action-icon {
 		font-family: var(--font-symbols);
-		font-size: 0.9em;
+		font-size: 0.95rem;
 		line-height: 1;
 	}
 
-	.vndb-button-arrow {
-		margin-left: 0.1rem;
-		opacity: 0.65;
+	.profile-action-label {
+		text-decoration: underline transparent;
+		text-underline-offset: 0.22rem;
+		transition: text-decoration-color 0.16s ease;
+	}
+
+	.profile-action:hover .profile-action-label,
+	.profile-action:focus-visible .profile-action-label {
+		text-decoration-color: currentColor;
 	}
 
 	.about-socials {
@@ -848,7 +854,7 @@ const bioParagraphs: BioToken[][] = [
 			margin: 0;
 		}
 
-		.vndb-button {
+		.profile-actions {
 			grid-area: cta;
 			margin-top: 0;
 		}
@@ -894,7 +900,8 @@ const bioParagraphs: BioToken[][] = [
 		.media-card,
 		.media-cover,
 		.currently-row li,
-		.vndb-button {
+		.profile-action,
+		.profile-action-label {
 			transition: none;
 		}
 
